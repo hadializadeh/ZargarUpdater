@@ -1,0 +1,23 @@
+name: Release
+
+# Push a tag like v2.1.0 (it must match "version" in package.json) and the Windows installer is built
+# and published as a GitHub Release, together with latest.yml that the program reads to find updates.
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install
+      - run: npm run release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

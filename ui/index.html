@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'; script-src 'self'; connect-src 'self'; img-src 'self' data:">
+  <title>Zargar Updater</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <aside id="side">
+    <div class="brand">Zargar Updater <small id="ver"></small></div>
+    <nav>
+      <a href="#sites" data-page="sites"><span class="ic">▤</span> مدیریت سایت‌ها</a>
+      <a href="#runs" data-page="runs"><span class="ic">▶</span> فرایندهای آپدیت <i id="runDot" hidden></i></a>
+      <a href="#reports" data-page="reports"><span class="ic">▦</span> گزارشات</a>
+    </nav>
+    <button id="updBtn" class="updbtn" hidden><span class="ic">⟳</span> بروزرسانی نرم‌افزار</button>
+    <div id="lock">
+      <div id="lockMsg"></div>
+      <input id="master" type="password" placeholder="رمز اصلی" autocomplete="off">
+      <button id="unlockBtn">باز کردن</button>
+    </div>
+  </aside>
+
+  <main>
+    <div id="msg"></div>
+
+    <!-- 1) مدیریت سایت‌ها -->
+    <section class="page" id="page-sites" hidden>
+      <div class="toolbar">
+        <input id="q" placeholder="جستجوی سایت…" autocomplete="off">
+        <label><input type="checkbox" id="all"> انتخاب همه</label>
+        <label><input type="checkbox" id="visible"> نمایش مرورگر هنگام اجرا</label>
+        <button id="runBtn" class="primary">شروع آپدیت انتخاب‌شده‌ها</button>
+        <span class="grow"></span>
+        <button id="addBtn" class="accent">+ افزودن سایت / اپ</button>
+      </div>
+      <div class="cats" id="cats">
+        <button data-cat="all" class="on">همه <span class="n" id="n-all"></span></button>
+        <button data-cat="site">سایت‌ها <span class="n" id="n-site"></span></button>
+        <button data-cat="app">اپ‌ها <span class="n" id="n-app"></span></button>
+      </div>
+      <div class="tablebox">
+        <table id="sitesTable">
+          <thead><tr><th class="c"></th><th>نام</th><th>نوع</th><th>آدرس</th><th>نام کاربری و رمز</th><th>آخرین آپدیت</th><th>عملیات</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <div id="sitesEmpty" class="empty" hidden></div>
+    </section>
+
+    <!-- 2) فرایندهای آپدیت -->
+    <section class="page" id="page-runs" hidden>
+      <div class="toolbar">
+        <div id="runSummary"></div>
+        <span class="grow"></span>
+        <a id="runReport" hidden target="_blank" class="btnlike">گزارش کامل این اجرا</a>
+        <button id="stopBtn" class="danger" hidden>توقف</button>
+      </div>
+      <div id="runCards"></div>
+      <div id="runsEmpty" class="empty" hidden>فرایندی اجرا نشده. از «مدیریت سایت‌ها» سایت‌ها را تیک بزن و «شروع آپدیت» را بزن.</div>
+    </section>
+
+    <!-- 3) گزارشات -->
+    <section class="page" id="page-reports" hidden>
+      <div class="tabs"><button data-tab="runs" class="on">اجراها</button><button data-tab="shots">عکس‌های خطا</button></div>
+      <div id="tab-runs">
+        <div class="tablebox">
+          <table id="reportsTable">
+            <thead><tr><th>زمان اجرا</th><th>سایت‌ها</th><th>موفق</th><th>ناموفق</th><th>مدت</th><th></th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <div id="reportsEmpty" class="empty" hidden>هنوز گزارشی ساخته نشده.</div>
+        <div id="reportDetail"></div>
+      </div>
+      <div id="tab-shots" hidden>
+        <p class="hint">وقتی سایتی خطا بدهد، از صفحه عکس گرفته می‌شود. پوشهٔ عکس‌ها روی کامپیوتر: <b dir="ltr" id="shotsDir"></b></p>
+        <div id="shotsGrid" class="shots"></div>
+        <div id="shotsEmpty" class="empty" hidden>عکسی ذخیره نشده (یعنی تا حالا خطایی نبوده).</div>
+      </div>
+    </section>
+  </main>
+
+  <dialog id="siteDlg">
+    <form method="dialog" id="siteForm" autocomplete="off">
+      <h3 id="siteTitle">افزودن سایت یا اپ</h3>
+      <label>نوع
+        <select id="fType"><option value="site">سایت</option><option value="app">اپ</option></select>
+      </label>
+      <label>نام<input id="fName" required></label>
+      <label>آدرس<input id="fUrl" placeholder="https://example.com" dir="ltr" required></label>
+      <label>شناسه (انگلیسی؛ خالی بگذاری خودکار ساخته می‌شود)<input id="fId" pattern="[A-Za-z0-9_-]{1,40}" dir="ltr"></label>
+      <div class="dlgErr" id="siteErr" role="alert" hidden></div>
+      <div class="row"><button class="primary" value="save">ذخیره</button><button value="cancel" formnovalidate>انصراف</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="credDlg">
+    <form method="dialog" id="credForm" autocomplete="off">
+      <h3 id="credTitle"></h3>
+      <input id="credUser" placeholder="نام کاربری" dir="ltr" autocomplete="off">
+      <input id="credPass" type="password" placeholder="رمز عبور" dir="ltr" autocomplete="new-password">
+      <div class="dlgErr" id="credErr" role="alert" hidden></div>
+      <div class="row"><button class="primary" value="save">ذخیره</button><button value="cancel" formnovalidate>انصراف</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="updDlg">
+    <h3>بروزرسانی نرم‌افزار</h3>
+    <p class="hint">نسخهٔ فعلی: <b dir="ltr" id="updCur"></b></p>
+    <div id="updText" class="updtext" role="status"></div>
+    <progress id="updBar" max="100" value="0" hidden></progress>
+    <div class="row">
+      <button id="updDo" class="primary" hidden></button>
+      <button id="updClose">بستن</button>
+    </div>
+  </dialog>
+
+  <dialog id="shotDlg"><div class="shotview"><div class="shotbar"><b id="shotName" dir="ltr"></b><button id="shotClose">بستن</button></div><img id="shotImg" alt=""></div></dialog>
+  <script src="app.js"></script>
+</body>
+</html>

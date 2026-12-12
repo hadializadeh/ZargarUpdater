@@ -1,0 +1,42 @@
+{
+  "settings": {
+    "browser": "msedge",
+    "headless": true,
+    "loginRetries": 3,
+    "stepTimeoutSeconds": 30,
+    "waitTimeoutMinutes": 20,
+    "defaultWaitMinutes": 5,
+    "pauseBetweenSitesSeconds": 2,
+    "port": 8787,
+    "maxRunPasses": 10,
+    "settleSeconds": 10,
+    "retryFailedRounds": 2,
+    "resultStallSeconds": 20
+  },
+  "common": {
+    "loginPath": "/admin",
+    "logoutPath": "/user/logout/",
+    "updatePath": "/admin/repository/task/",
+    "selectors": {
+      "username": "#username",
+      "password": "#password",
+      "loginButton": "button.zr-login-submit",
+      "loginMessage": "#divLogin, .sp-f-message:visible",
+      "loggedIn": "a[href*='/user/logout/']",
+      "runAll": "#RunAll",
+      "resultBox": "#RunResult",
+      "resultRow": "#RunResult grid-row",
+      "statusCell": "grid-cell[data-name='TaskStatus']"
+    },
+    "ignoreTasks": [
+      "بهینه سازی فرم چاپ",
+      "5DD8FF5B-739F-42FB-8B3F-0FE04703CC72"
+    ],
+    "successStatus": "Success",
+    "failPatterns": [
+      ":Error:",
+      "Exception"
+    ]
+  },
+  "sites": []
+}

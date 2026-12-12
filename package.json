@@ -3,18 +3,24 @@
   "version": "2.1.0",
   "description": "Zargar Updater - نرم‌افزار اجرای خودکار آپدیت پنل چند سایت و اپ، با گزارش مرحله‌به‌مرحله",
   "main": "main.js",
-  "author": "OWNER",
-  "homepage": "https://github.com/OWNER/REPO",
-  "repository": { "type": "git", "url": "https://github.com/OWNER/REPO.git" },
+  "author": "hadializadeh",
+  "homepage": "https://github.com/hadializadeh/ZargarUpdater",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/hadializadeh/ZargarUpdater.git"
+  },
   "private": true,
   "license": "MIT",
-  "engines": { "node": ">=20" },
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
     "start": "electron .",
     "serve": "node server.js",
     "test": "node test/run-test.js",
-    "dist": "electron-builder --win nsis --publish never",
-    "release": "electron-builder --win nsis --publish always"
+    "dist": "npm run fetch-browser && electron-builder --win nsis --publish never",
+    "release": "npm run fetch-browser && electron-builder --win nsis --publish always",
+    "fetch-browser": "node scripts/fetch-browser.js"
   },
   "dependencies": {
     "electron-updater": "^6.3.9",
@@ -27,9 +33,31 @@
   "build": {
     "appId": "app.zargar.updater",
     "productName": "Zargar Updater",
-    "directories": { "output": "dist", "buildResources": "build" },
-    "files": ["main.js", "preload.js", "server.js", "sites.json", "src/**", "ui/**", "build/icon.png", "package.json"],
-    "win": { "target": [{ "target": "nsis", "arch": ["x64"] }], "icon": "build/icon.png" },
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "server.js",
+      "sites.json",
+      "src/**",
+      "ui/**",
+      "build/icon.png",
+      "package.json"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.png"
+    },
     "nsis": {
       "oneClick": false,
       "perMachine": false,
@@ -37,6 +65,22 @@
       "createDesktopShortcut": true,
       "deleteAppDataOnUninstall": false
     },
-    "publish": [{ "provider": "github", "owner": "OWNER", "repo": "REPO", "releaseType": "release" }]
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "hadializadeh",
+        "repo": "ZargarUpdater",
+        "releaseType": "release"
+      }
+    ],
+    "extraResources": [
+      {
+        "from": "browsers",
+        "to": "browsers"
+      }
+    ],
+    "asarUnpack": [
+      "node_modules/playwright-core/**"
+    ]
   }
 }

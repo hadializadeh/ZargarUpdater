@@ -6,3 +6,4 @@ my-sites.json
 sites.local.json
 *.tmp
 .env
+browsers/

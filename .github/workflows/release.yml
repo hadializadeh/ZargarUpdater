@@ -1,8 +1,11 @@
 name: Release
 
-# Push a tag like v2.1.0 (it must match "version" in package.json) and the Windows installer is built
-# and published as a GitHub Release, together with latest.yml that the program reads to find updates.
+# Builds the Windows installer (.exe, with its own built-in browser) and puts it in a GitHub Release.
+# Two ways to start it:
+#  1) Actions -> Release -> "Run workflow"   (builds the version written in package.json)
+#  2) push a tag like v2.1.0                  (git tag v2.1.0 && git push origin v2.1.0)
 on:
+  workflow_dispatch:
   push:
     tags: ['v*']
 

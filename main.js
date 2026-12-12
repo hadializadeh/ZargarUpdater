@@ -1,6 +1,6 @@
 'use strict';
 // Electron entry: starts the local server (random free port, this computer only) and shows the control page in a window.
-const { app, BrowserWindow, shell, Menu } = require('electron');
+const { app, BrowserWindow, Menu } = require('electron');
 const path = require('path');
 const { startServer } = require('./server');
 const { setupUpdater } = require('./src/updater');
@@ -26,9 +26,9 @@ async function createWindow() {
     autoHideMenuBar: true,
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true }
   });
-  // the page may only show our own local address; reports open in the normal browser, anything else is refused
+  // the page may only show our own local address; reports open in a window of this program, anything else is refused
   win.webContents.setWindowOpenHandler(({ url }) => {
-    if (url.startsWith(origin + '/')) shell.openExternal(url);
+    if (url.startsWith(origin + '/')) return { action: 'allow', overrideBrowserWindowOptions: { width: 1100, height: 780, autoHideMenuBar: true, title: 'گزارش', webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true } } };
     return { action: 'deny' };
   });
   win.webContents.on('will-navigate', (e, url) => {

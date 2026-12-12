@@ -1,26 +1,58 @@
 name: Release
 
-# Builds the Windows installer (.exe, with its own built-in browser) and puts it in a GitHub Release.
-# Two ways to start it:
-#  1) Actions -> Release -> "Run workflow"   (builds the version written in package.json)
-#  2) push a tag like v2.1.0                  (git tag v2.1.0 && git push origin v2.1.0)
+# Runs by itself on every push to main (and by hand from Actions -> Release -> Run workflow).
+#  - If the version in package.json has NO installer in GitHub Releases yet: builds the .exe and publishes
+#    the release "v<version>" (this is what installed programs download as an update).
+#  - If that version is already released: only builds, and keeps the .exe as a download in the run page
+#    ("Artifacts"). To publish a new version: raise "version" in package.json and push.
 on:
-  workflow_dispatch:
   push:
-    tags: ['v*']
+    branches: [main]
+    paths-ignore: ['**.md', '.gitignore']
+  workflow_dispatch:
 
 permissions:
   contents: write
 
+concurrency:
+  group: release
+  cancel-in-progress: true
+
 jobs:
   windows:
     runs-on: windows-latest
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
       - run: npm install
-      - run: npm run release
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Is this version already released?
+        id: decide
+        shell: bash
+        run: |
+          V=$(node -p "require('./package.json').version")
+          if gh release view "v$V" --json assets --jq '.assets[].name' 2>/dev/null | grep -qi '\.exe$'; then
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "publish=true" >> "$GITHUB_OUTPUT"
+          fi
+          echo "version $V -> publish=$(grep publish "$GITHUB_OUTPUT" | cut -d= -f2)"
+
+      - name: Build and publish the release
+        if: steps.decide.outputs.publish == 'true'
+        run: npm run release
+
+      - name: Build only (version already released)
+        if: steps.decide.outputs.publish == 'false'
+        run: npm run dist
+
+      - name: Keep the installer as a download of this run
+        if: steps.decide.outputs.publish == 'false'
+        uses: actions/upload-artifact@v4
+        with:
+          name: installer
+          path: dist/*.exe

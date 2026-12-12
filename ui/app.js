@@ -18,6 +18,7 @@ const ERR = {
   NETWORK: 'ارتباط با برنامه قطع است؛ نرم‌افزار را ببند و دوباره باز کن',
   BAD_TYPE: 'نوع باید «سایت» یا «اپ» باشد',
   BAD_NAME: 'نام سایت خالی است', BAD_URL: 'آدرس درست نیست؛ باید با http:// یا https:// شروع شود', BAD_ID: 'شناسه فقط حروف انگلیسی، عدد، - و _ (حداکثر ۴۰ نویسه)',
+  SAME: 'همین پوشه از قبل در حال استفاده است', INSIDE: 'پوشهٔ جدید نباید داخل پوشهٔ فعلی باشد', TARGET_HAS_DATA: 'در آن پوشه از قبل اطلاعات هست؛ برای استفاده از آن، «خواندن اطلاعات از فایل» را بزن', COPY_FAILED: 'کپی انجام نشد (دسترسی یا جای خالی را نگاه کن)', BAD_FILE: 'فایل درست نیست؛ باید فایل sites.json از پوشهٔ اطلاعات باشد', DENIED: 'مجاز نیست',
   NO_USER: 'نام کاربری را وارد کن', NO_PASS: 'رمز عبور را وارد کن'
 };
 const dlgErr = (id, t) => {
@@ -69,13 +70,14 @@ const isRunning = () => !!(run && run.running);
 // ---------------------------------------------------------------- navigation
 function go() {
   const p = (location.hash || '#sites').slice(1);
-  page = ['sites', 'runs', 'reports'].includes(p) ? p : 'sites';
+  page = ['sites', 'runs', 'reports', 'settings'].includes(p) ? p : 'sites';
   for (const a of document.querySelectorAll('nav a')) a.classList.toggle('on', a.dataset.page === page);
   for (const s of document.querySelectorAll('.page')) s.hidden = s.id !== 'page-' + page;
   if (!st) return;
   if (page === 'sites') renderSites();
   if (page === 'runs') renderRuns();
   if (page === 'reports') loadReports();
+  if (page === 'settings') renderSettings();
 }
 window.addEventListener('hashchange', () => {
   say('');
@@ -572,4 +574,41 @@ refresh().catch((e) => say(e.message));
     dlg.showModal();
     check();
   });
+})();
+
+
+// ---------------------------------------------------------------- settings: where the data is kept
+async function renderSettings() {
+  const S = window.zargarSettings;
+  $('#setBtns').hidden = !S;
+  $('#setPath').textContent = st ? st.userDir : '';
+  $('#setNote').textContent = S ? 'با انتقال، همهٔ اطلاعات در پوشه‌ای به نام ZargarUpdaterData کپی می‌شود و برنامه دوباره باز می‌شود. پوشهٔ قبلی دست‌نخورده می‌ماند و خودت می‌توانی پاکش کنی.' : 'تغییر محل فقط در نسخهٔ نصب‌شدهٔ برنامه ممکن است.';
+  if (!S) return;
+  const l = await S.location();
+  if (!l) return;
+  $('#setPath').textContent = l.current;
+  $('#setReset').hidden = l.isDefault;
+  $('#setWarn').hidden = !l.missing;
+  $('#setWarn').textContent = l.missing ? `پوشهٔ انتخاب‌شده پیدا نشد (${l.missing}). فعلاً از محل پیش‌فرض استفاده می‌شود؛ اگر حافظه یا پوشه را وصل کردی، «خواندن اطلاعات از فایل» را بزن.` : '';
+}
+(function () {
+  const S = window.zargarSettings;
+  if (!S) return;
+  const out = (t, bad) => {
+    $('#setMsg').textContent = t;
+    $('#setMsg').classList.toggle('err', !!bad);
+  };
+  const act = async (fn, okText) => {
+    out('');
+    if (isRunning()) return out(ERR.RUNNING, true);
+    const r = await fn();
+    if (!r || r.canceled) return;
+    if (r.error) return out((ERR[r.error] || r.error) + (r.message ? ': ' + r.message : ''), true);
+    out(okText + ' ' + r.path + ' — برنامه دوباره باز می‌شود…');
+    for (const b of document.querySelectorAll('#setBtns button')) b.disabled = true;
+  };
+  $('#setOpen').addEventListener('click', () => S.open());
+  $('#setMove').addEventListener('click', () => act(() => S.move(), 'اطلاعات منتقل شد به'));
+  $('#setUse').addEventListener('click', () => act(() => S.use(), 'اطلاعات از این پوشه خوانده می‌شود:'));
+  $('#setReset').addEventListener('click', () => act(() => S.reset(), 'برگشت به محل پیش‌فرض:'));
 })();

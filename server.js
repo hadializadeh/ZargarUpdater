@@ -75,6 +75,7 @@ function startServer({ userDir = APP_DIR, port = 0 } = {}) {
     const last = runner.lastResults();
     return {
       version: pkg.version,
+      userDir,
       unlocked: secrets.unlocked,
       secretsExist: secrets.exists,
       needsMigration: secrets.needsMigration,

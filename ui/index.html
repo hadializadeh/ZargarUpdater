@@ -14,6 +14,7 @@
       <a href="#sites" data-page="sites"><span class="ic">▤</span> مدیریت سایت‌ها</a>
       <a href="#runs" data-page="runs"><span class="ic">▶</span> فرایندهای آپدیت <i id="runDot" hidden></i></a>
       <a href="#reports" data-page="reports"><span class="ic">▦</span> گزارشات</a>
+      <a href="#settings" data-page="settings"><span class="ic">⚙</span> تنظیمات</a>
     </nav>
     <button id="updBtn" class="updbtn" hidden><span class="ic">⟳</span> بروزرسانی نرم‌افزار</button>
     <div id="lock">
@@ -79,6 +80,29 @@
         <p class="hint">وقتی سایتی خطا بدهد، از صفحه عکس گرفته می‌شود. پوشهٔ عکس‌ها روی کامپیوتر: <b dir="ltr" id="shotsDir"></b></p>
         <div id="shotsGrid" class="shots"></div>
         <div id="shotsEmpty" class="empty" hidden>عکسی ذخیره نشده (یعنی تا حالا خطایی نبوده).</div>
+      </div>
+    </section>
+
+    <!-- 4) تنظیمات -->
+    <section class="page" id="page-settings" hidden>
+      <div class="setbox">
+        <h3>محل ذخیرهٔ اطلاعات (بانک داده)</h3>
+        <p class="hint">همهٔ اطلاعات فقط روی همین کامپیوتر و در پوشهٔ زیر ذخیره می‌شود. برای جابه‌جا کردن برنامه یا گرفتن پشتیبان، همین پوشه را کپی کن.</p>
+        <div class="pathbox" dir="ltr" id="setPath"></div>
+        <div class="dlgErr" id="setWarn" hidden></div>
+        <ul class="hint contents">
+          <li><b dir="ltr">sites.json</b> — فهرست سایت‌ها و اپ‌ها و تنظیمات</li>
+          <li><b dir="ltr">data\secrets.enc</b> و <b dir="ltr">data\secret.key</b> — نام‌کاربری و رمزها (رمزنگاری‌شده)؛ با هم جابه‌جا شوند</li>
+          <li><b dir="ltr">data\reports</b>، <b dir="ltr">data\screenshots</b> — گزارش‌ها و عکس‌های خطا</li>
+        </ul>
+        <div class="row setrow" id="setBtns">
+          <button id="setOpen">باز کردن پوشه</button>
+          <button id="setMove" class="primary">انتقال اطلاعات به پوشهٔ دیگر…</button>
+          <button id="setUse" class="accent">خواندن اطلاعات از فایل…</button>
+          <button id="setReset" hidden>برگشت به محل پیش‌فرض</button>
+        </div>
+        <p class="hint" id="setNote"></p>
+        <div id="setMsg" class="updtext" role="status"></div>
       </div>
     </section>
   </main>

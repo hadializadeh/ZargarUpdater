@@ -4,6 +4,7 @@ const { app, BrowserWindow, Menu } = require('electron');
 const path = require('path');
 const { startServer } = require('./server');
 const { setupUpdater } = require('./src/updater');
+const { resolveUserDir, setupLocation } = require('./src/location');
 
 if (!app.requestSingleInstanceLock()) app.quit();
 
@@ -11,10 +12,13 @@ let win = null;
 let origin = '';
 
 async function createWindow() {
-  // the data ("database": sites.json + data folder) lives in the user's own app-data folder, never inside the program
-  const srv = await startServer({ userDir: app.getPath('userData'), port: 0 });
+  // the data ("database": sites.json + data folder) lives outside the program: in the app-data folder, or in the
+  // place chosen in Settings (see src/location.js)
+  const loc = resolveUserDir();
+  const srv = await startServer({ userDir: loc.dir, port: 0 });
   origin = new URL(srv.url).origin;
   setupUpdater({ getWindow: () => win, origin, isPackaged: app.isPackaged });
+  setupLocation({ getWindow: () => win, origin, getRunner: () => srv.runner, current: loc });
 
   win = new BrowserWindow({
     width: 1280,

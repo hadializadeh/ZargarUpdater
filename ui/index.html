@@ -37,14 +37,10 @@
         <span class="grow"></span>
         <button id="addBtn" class="accent">+ افزودن سایت / اپ</button>
       </div>
-      <div class="cats" id="cats">
-        <button data-cat="all" class="on">همه <span class="n" id="n-all"></span></button>
-        <button data-cat="site">سایت‌ها <span class="n" id="n-site"></span></button>
-        <button data-cat="app">اپ‌ها <span class="n" id="n-app"></span></button>
-      </div>
+      <div class="cats" id="cats"></div>
       <div class="tablebox">
         <table id="sitesTable">
-          <thead><tr><th class="c"></th><th>نام</th><th>نوع</th><th>آدرس</th><th>نام کاربری و رمز</th><th>آخرین آپدیت</th><th>عملیات</th></tr></thead>
+          <thead><tr><th class="c"></th><th>نام</th><th>دسته</th><th>آدرس</th><th>نام کاربری و رمز</th><th>آخرین آپدیت</th><th>عملیات</th></tr></thead>
           <tbody></tbody>
         </table>
       </div>
@@ -85,15 +81,80 @@
 
     <!-- 4) تنظیمات -->
     <section class="page" id="page-settings" hidden>
-      <div class="setbox">
+      <div class="tabs" id="setTabs">
+        <button data-stab="cats" class="on">دسته‌بندی‌ها</button>
+        <button data-stab="group">رمزهای گروهی</button>
+        <button data-stab="backup">خروجی و ورودی</button>
+        <button data-stab="loc">محل ذخیرهٔ اطلاعات</button>
+      </div>
+
+      <!-- دسته‌بندی‌ها -->
+      <div class="setbox" id="stab-cats">
+        <h3>دسته‌بندی‌ها</h3>
+        <p class="hint">هر سایت یا اپ داخل یک دسته است (مثلاً «سایت» و «اپ»). دسته‌های خودت را اضافه، ویرایش یا حذف کن؛ در «مدیریت سایت‌ها» هم برای فیلتر و هم هنگام افزودن می‌آیند.</p>
+        <div class="row setrow"><button id="catAdd" class="accent">+ افزودن دسته</button></div>
+        <div class="tablebox">
+          <table id="catsTable">
+            <thead><tr><th>نام دسته</th><th>تعداد</th><th>عملیات</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <div id="catsMsg" class="updtext" role="status"></div>
+      </div>
+
+      <!-- رمزهای گروهی -->
+      <div class="setbox" id="stab-group" hidden>
+        <h3>ورود رمزها به‌صورت یکجا</h3>
+        <p class="hint">یک بار نام کاربری و رمز هر دسته را بزن؛ همهٔ سایت‌ها و اپ‌های آن دسته (و موردهایی که بعداً اضافه می‌کنی) از همین استفاده می‌کنند. اگر برای یک سایت جدا نام کاربری و رمز ثبت کنی (از «مدیریت سایت‌ها»)، آن سایت همان را نگه می‌دارد و رمز گروه رویش اثر نمی‌گذارد.</p>
+        <div class="tablebox">
+          <table id="groupTable">
+            <thead><tr><th>دسته</th><th>رمز گروه</th><th>تعداد</th><th>با رمز جدا</th><th>عملیات</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <div id="groupMsg" class="updtext" role="status"></div>
+      </div>
+
+      <!-- خروجی و ورودی -->
+      <div class="setbox" id="stab-backup" hidden>
+        <h3>خروجی گرفتن</h3>
+        <p class="hint">فهرست سایت‌ها و اپ‌ها و دسته‌ها در یک فایل ذخیره می‌شود (برای پشتیبان یا بردن به کامپیوتر دیگر).</p>
+        <label class="chk"><input type="checkbox" id="expCreds"> همراه با نام‌کاربری و رمزها (رمزنگاری‌شده با یک رمز برای فایل)</label>
+        <div class="row setrow" id="expPassRow" hidden><input id="expPass" type="password" placeholder="رمز فایل (حداقل ۶ نویسه)" autocomplete="new-password" dir="ltr"></div>
+        <div class="row setrow"><button id="expBtn" class="primary">گرفتن خروجی</button></div>
+
+        <h3 class="sep">ورودی (وارد کردن فایل)</h3>
+        <p class="hint">فایلی که قبلاً با «گرفتن خروجی» ساخته‌ای را انتخاب کن. قبل از هر ورود، از فهرست فعلی خودکار پشتیبان گرفته می‌شود.</p>
+        <div class="row setrow">
+          <button id="impPick">انتخاب فایل…</button>
+          <input id="impFile" type="file" accept=".json,application/json" hidden>
+          <span class="sub" id="impName"></span>
+        </div>
+        <div class="hint" id="impInfo"></div>
+        <div id="impOpts" hidden>
+          <label class="chk">روش وارد کردن
+            <select id="impMode">
+              <option value="merge">اضافه به فهرست فعلی (موردهای با شناسهٔ تکراری رد می‌شوند)</option>
+              <option value="replace">جایگزین کردن کل فهرست فعلی</option>
+            </select>
+          </label>
+          <div class="row setrow" id="impPassRow" hidden><input id="impPass" type="password" placeholder="رمز فایل (برای وارد کردن رمزها؛ خالی = بدون رمزها)" autocomplete="new-password" dir="ltr"></div>
+          <div class="row setrow"><button id="impGo" class="primary">وارد کردن</button></div>
+        </div>
+        <div id="backupMsg" class="updtext" role="status"></div>
+      </div>
+
+      <!-- محل ذخیرهٔ اطلاعات -->
+      <div class="setbox" id="stab-loc" hidden>
         <h3>محل ذخیرهٔ اطلاعات (بانک داده)</h3>
         <p class="hint">همهٔ اطلاعات فقط روی همین کامپیوتر و در پوشهٔ زیر ذخیره می‌شود. برای جابه‌جا کردن برنامه یا گرفتن پشتیبان، همین پوشه را کپی کن.</p>
         <div class="pathbox" dir="ltr" id="setPath"></div>
         <div class="dlgErr" id="setWarn" hidden></div>
         <ul class="hint contents">
-          <li><b dir="ltr">sites.json</b> — فهرست سایت‌ها و اپ‌ها و تنظیمات</li>
+          <li><b dir="ltr">sites.json</b> — فهرست سایت‌ها و اپ‌ها، دسته‌ها و تنظیمات</li>
           <li><b dir="ltr">data\secrets.enc</b> و <b dir="ltr">data\secret.key</b> — نام‌کاربری و رمزها (رمزنگاری‌شده)؛ با هم جابه‌جا شوند</li>
           <li><b dir="ltr">data\reports</b>، <b dir="ltr">data\screenshots</b> — گزارش‌ها و عکس‌های خطا</li>
+          <li><b dir="ltr">data\backups</b> — پشتیبان خودکار فهرست پیش از هر «وارد کردن»</li>
         </ul>
         <div class="row setrow" id="setBtns">
           <button id="setOpen">باز کردن پوشه</button>
@@ -110,8 +171,8 @@
   <dialog id="siteDlg">
     <form method="dialog" id="siteForm" autocomplete="off">
       <h3 id="siteTitle">افزودن سایت یا اپ</h3>
-      <label>نوع
-        <select id="fType"><option value="site">سایت</option><option value="app">اپ</option></select>
+      <label>دسته
+        <select id="fType"></select>
       </label>
       <label>نام<input id="fName" required></label>
       <label>آدرس<input id="fUrl" placeholder="https://example.com" dir="ltr" required></label>
@@ -124,10 +185,30 @@
   <dialog id="credDlg">
     <form method="dialog" id="credForm" autocomplete="off">
       <h3 id="credTitle"></h3>
+      <p class="hint" id="credHint"></p>
       <input id="credUser" placeholder="نام کاربری" dir="ltr" autocomplete="off">
       <input id="credPass" type="password" placeholder="رمز عبور" dir="ltr" autocomplete="new-password">
       <div class="dlgErr" id="credErr" role="alert" hidden></div>
+      <div class="row"><button class="primary" value="save">ذخیره</button><button value="cancel" formnovalidate>انصراف</button><button value="reset" id="credReset" class="danger" formnovalidate hidden></button></div>
+    </form>
+  </dialog>
+
+  <dialog id="catDlg">
+    <form method="dialog" id="catForm" autocomplete="off">
+      <h3 id="catTitle"></h3>
+      <label>نام دسته<input id="catName" maxlength="40" required></label>
+      <div class="dlgErr" id="catErr" role="alert" hidden></div>
       <div class="row"><button class="primary" value="save">ذخیره</button><button value="cancel" formnovalidate>انصراف</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="catDelDlg">
+    <form method="dialog" id="catDelForm">
+      <h3 id="catDelTitle"></h3>
+      <p class="hint" id="catDelText"></p>
+      <label>انتقال به دستهٔ<select id="catMoveTo"></select></label>
+      <div class="dlgErr" id="catDelErr" role="alert" hidden></div>
+      <div class="row"><button class="danger" value="save">حذف دسته</button><button value="cancel" formnovalidate>انصراف</button></div>
     </form>
   </dialog>
 

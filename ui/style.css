@@ -47,7 +47,7 @@ td.c, th.c { width: 38px; text-align: center; } td.url { direction: ltr; text-al
 td.acts { white-space: nowrap; } td.acts button { margin-inline-end: 4px; }
 .pill { display: inline-block; font-size: 12px; padding: 0 10px; border-radius: 10px; border: 1px solid var(--line); color: var(--muted); }
 .pill.ok { color: var(--ok); border-color: var(--ok); } .pill.failed { color: var(--bad); border-color: var(--bad); } .pill.running { color: var(--accent); border-color: var(--accent); } .pill.stopped { color: var(--warn); border-color: var(--warn); }
-.sub { color: var(--muted); font-size: 12px; }
+.setrow { display: flex; gap: 8px; align-items: center; }
 
 /* running cards */
 #runCards { display: grid; grid-template-columns: repeat(auto-fill, minmax(400px, 1fr)); gap: 14px; }
@@ -104,3 +104,13 @@ dialog select { display: block; width: 100%; margin-top: 2px; height: 34px; padd
 .pathbox { padding: 10px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); word-break: break-all; margin: 10px 0; text-align: left; }
 .contents { margin: 10px 0; padding-inline-start: 20px; }
 .setrow { flex-wrap: wrap; margin: 14px 0; }
+
+/* settings: tabs, categories, export/import */
+#setTabs { flex-wrap: wrap; } #setTabs button.on { border-color: var(--accent); color: var(--accent); font-weight: 600; }
+.setbox h3.sep { margin-top: 26px; padding-top: 18px; border-top: 1px solid var(--line); }
+.setbox .tablebox { margin-top: 8px; }
+.setbox label.chk { display: block; margin: 8px 0; color: var(--text); } .setbox label.chk input { margin-inline-end: 6px; }
+.setbox select { display: block; margin-top: 4px; width: 100%; max-width: 520px; height: 34px; padding: 0 12px; border: 1px solid var(--line); border-radius: 17px; background: var(--card); color: var(--text); font: inherit; }
+.setbox .row input:not([type=checkbox]) { width: 280px; max-width: 100%; }
+.pill.cat { color: var(--accent); border-color: var(--accent); } .pill.cat.type-app { color: var(--warn); border-color: var(--warn); }
+.setrow { display: flex; gap: 8px; align-items: center; }

@@ -8,6 +8,7 @@ const { runSite } = require('./engine');
 const { STEPS, labelOf } = require('./progress');
 const { makeLauncher: defaultLauncher } = require('./browser');
 const { buildHtml, buildCsv, buildRowsCsv } = require('./report');
+const { normalizeCats, catIdOf } = require('./categories');
 
 class Runner extends EventEmitter {
   constructor({ dir, version, loadConfig, secrets, makeLauncher }) {
@@ -109,7 +110,8 @@ class Runner extends EventEmitter {
     const sites = cfg.sites.filter((s) => siteIds.includes(s.id));
     if (!sites.length) throw new Error('NO_SITES');
     if (!this.secrets.unlocked) throw new Error('LOCKED');
-    const missing = sites.filter((s) => !this.secrets.has(s.id)).map((s) => s.name);
+    const cats = normalizeCats(cfg);
+    const missing = sites.filter((s) => !this.secrets.hasFor(s.id, catIdOf(s, cats))).map((s) => s.name);
     if (missing.length) throw Object.assign(new Error('NO_CREDS'), { names: missing });
 
     const runId = 'run-' + new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
@@ -173,7 +175,7 @@ class Runner extends EventEmitter {
         try {
           await ensureLauncher();
           r = await runSite({
-            site, common: merged, settings: cfg.settings, creds: this.secrets.get(site.id), signal: this.abort.signal,
+            site, common: merged, settings: cfg.settings, creds: this.secrets.getFor(site.id, catIdOf(site, normalizeCats(cfg))), signal: this.abort.signal,
             open: () => launcher.open(), emit: (e) => this.onEvent(e),
             historyMs: this.history()[site.id] || [], recordWait: (ms) => this.recordWait(site.id, ms),
             shotDir: path.join(this.shotRoot, this.snap.runId)

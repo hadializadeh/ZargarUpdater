@@ -95,9 +95,35 @@ class Secrets {
   get(siteId) {
     return this.data[siteId] || null;
   }
+  // shared username/password of a whole category (stored under "group:<categoryId>"; a site id can never contain ":")
+  hasGroup(catId) {
+    return this.has('group:' + catId);
+  }
+  setGroup(catId, username, password) {
+    this.set('group:' + catId, username, password);
+  }
+  removeGroup(catId) {
+    this.remove('group:' + catId);
+  }
+  // what a site really uses: its own username/password if it has one, otherwise the one of its category
+  source(siteId, catId) {
+    return this.has(siteId) ? 'own' : this.hasGroup(catId) ? 'group' : null;
+  }
+  getFor(siteId, catId) {
+    return this.has(siteId) ? this.data[siteId] : this.hasGroup(catId) ? this.data['group:' + catId] : null;
+  }
+  hasFor(siteId, catId) {
+    return this.source(siteId, catId) !== null;
+  }
   set(siteId, username, password) {
     if (!this.unlocked) throw new Error('LOCKED');
     this.data[siteId] = { username: String(username), password: String(password) };
+    this.save();
+  }
+  // many at once with ONE save: { key: {username, password}, ... }
+  setMany(entries) {
+    if (!this.unlocked) throw new Error('LOCKED');
+    for (const [k, v] of Object.entries(entries)) this.data[k] = { username: String(v.username), password: String(v.password) };
     this.save();
   }
   remove(siteId) {
@@ -106,4 +132,23 @@ class Secrets {
     this.save();
   }
 }
-module.exports = { Secrets };
+
+// Export file of passwords: encrypted with a password the person types for the file (not with the local key,
+// so the file can be read on another computer).
+function packExport(obj, password) {
+  const salt = crypto.randomBytes(16);
+  const iv = crypto.randomBytes(12);
+  const c = crypto.createCipheriv('aes-256-gcm', key(password, salt, KDF), iv);
+  const enc = Buffer.concat([c.update(JSON.stringify(obj), 'utf8'), c.final()]);
+  return { kdf: KDF, salt: salt.toString('base64'), iv: iv.toString('base64'), tag: c.getAuthTag().toString('base64'), data: enc.toString('base64') };
+}
+function unpackExport(f, password) {
+  try {
+    const d = crypto.createDecipheriv('aes-256-gcm', key(password, Buffer.from(f.salt, 'base64'), { N: KDF.N, r: KDF.r, p: KDF.p }), Buffer.from(f.iv, 'base64'));
+    d.setAuthTag(Buffer.from(f.tag, 'base64'));
+    return JSON.parse(Buffer.concat([d.update(Buffer.from(f.data, 'base64')), d.final()]).toString('utf8'));
+  } catch {
+    throw Object.assign(new Error('BAD_FILE_PASSWORD'), { code: 'BAD_FILE_PASSWORD' });
+  }
+}
+module.exports = { Secrets, packExport, unpackExport };

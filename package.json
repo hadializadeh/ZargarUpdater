@@ -1,6 +1,6 @@
 {
   "name": "zargar-updater",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "description": "Zargar Updater - نرم‌افزار اجرای خودکار آپدیت پنل چند سایت و اپ، با گزارش مرحله‌به‌مرحله",
   "main": "main.js",
   "author": "hadializadeh",

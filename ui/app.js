@@ -16,10 +16,12 @@ const ERR = {
   NO_SITES: 'هیچ سایتی انتخاب نشده', NO_CREDS: 'برای این سایت‌ها نام کاربری و رمز ذخیره نشده', BAD_INPUT: 'ورودی درست نیست (نام، آدرس با http/https و شناسهٔ انگلیسی را نگاه کن)',
   DUPLICATE: 'سایتی با این شناسه از قبل هست',
   NETWORK: 'ارتباط با برنامه قطع است؛ نرم‌افزار را ببند و دوباره باز کن',
-  BAD_TYPE: 'نوع باید «سایت» یا «اپ» باشد',
+  BAD_TYPE: 'این دسته وجود ندارد',
   BAD_NAME: 'نام سایت خالی است', BAD_URL: 'آدرس درست نیست؛ باید با http:// یا https:// شروع شود', BAD_ID: 'شناسه فقط حروف انگلیسی، عدد، - و _ (حداکثر ۴۰ نویسه)',
   SAME: 'همین پوشه از قبل در حال استفاده است', INSIDE: 'پوشهٔ جدید نباید داخل پوشهٔ فعلی باشد', TARGET_HAS_DATA: 'در آن پوشه از قبل اطلاعات هست؛ برای استفاده از آن، «خواندن اطلاعات از فایل» را بزن', COPY_FAILED: 'کپی انجام نشد (دسترسی یا جای خالی را نگاه کن)', BAD_FILE: 'فایل درست نیست؛ باید فایل sites.json از پوشهٔ اطلاعات باشد', DENIED: 'مجاز نیست',
-  NO_USER: 'نام کاربری را وارد کن', NO_PASS: 'رمز عبور را وارد کن'
+  NO_USER: 'نام کاربری را وارد کن', NO_PASS: 'رمز عبور را وارد کن',
+  BAD_CAT: 'این دسته پیدا نشد', BAD_CAT_NAME: 'نام دسته خالی است یا بیشتر از ۴۰ نویسه است', CAT_EXISTS: 'دسته‌ای با این نام از قبل هست', CAT_LAST: 'آخرین دسته را نمی‌شود حذف کرد',
+  CAT_NEEDS_MOVE: 'دسته‌ای که موردی در آن هست باید به دستهٔ دیگر منتقل شود', SHORT_PASS: 'رمز فایل باید حداقل ۶ نویسه باشد', BAD_FILE_PASSWORD: 'رمز فایل اشتباه است', BAD_IMPORT: 'فایل درست نیست؛ باید فایلی باشد که با «گرفتن خروجی» ساخته شده'
 };
 const dlgErr = (id, t) => {
   const e = $(id);
@@ -57,8 +59,9 @@ const td = (content, cls) => {
 let st = null; // state from the server
 let run = null; // live snapshot of the current / last run
 let page = 'sites';
-let cat = 'all'; // all | site | app
-const typeLabel = (t) => (t === 'app' ? 'اپ' : 'سایت');
+let cat = 'all'; // all | <category id>
+const typeLabel = (t) => ((st && st.categories.find((c) => c.id === t)) || { name: t }).name;
+const countIn = (id) => st.sites.filter((s) => s.type === id).length;
 const matches = (s) => {
   const q = $('#q').value.trim().toLowerCase();
   return (cat === 'all' || s.type === cat) && (!q || s.name.toLowerCase().includes(q) || s.baseUrl.toLowerCase().includes(q) || s.id.toLowerCase().includes(q));
@@ -98,10 +101,9 @@ function renderSide() {
 
 // ---------------------------------------------------------------- 1) site management
 function renderSites() {
+  if (cat !== 'all' && !st.categories.some((c) => c.id === cat)) cat = 'all';
+  renderCatFilter();
   const list = st.sites.filter(matches);
-  $('#n-all').textContent = st.sites.length;
-  $('#n-site').textContent = st.sites.filter((s) => s.type === 'site').length;
-  $('#n-app').textContent = st.sites.filter((s) => s.type === 'app').length;
   const body = $('#sitesTable tbody');
   body.textContent = '';
   const busy = isRunning();
@@ -116,7 +118,7 @@ function renderSites() {
       saveSel();
       syncSelection();
     });
-    const credTxt = site.hasCreds === null ? 'قفل است' : site.hasCreds ? 'ذخیره شده' : 'ثبت نشده';
+    const credTxt = site.hasCreds === null ? 'قفل است' : site.credSource === 'own' ? 'رمز اختصاصی' : site.credSource === 'group' ? 'رمز گروه' : 'ثبت نشده';
     const credCell = el('span', 'pill' + (site.hasCreds ? ' ok' : site.hasCreds === false ? ' failed' : ''), credTxt);
     const lastCell = el('div');
     if (site.last) {
@@ -130,7 +132,7 @@ function renderSites() {
       b.addEventListener('click', fn);
       acts.append(b);
     };
-    mk(site.hasCreds ? 'تغییر نام کاربری/رمز' : 'ثبت نام کاربری/رمز', () => openCred(site), !st.unlocked);
+    mk(site.credSource === 'own' ? 'تغییر رمز اختصاصی' : 'ثبت رمز اختصاصی', () => openCred({ kind: 'site', id: site.id, name: site.name, own: site.credSource === 'own', catName: typeLabel(site.type) }), !st.unlocked);
     mk('ویرایش', () => openSite(site), busy);
     mk('حذف', async () => {
       if (!confirm(`«${site.name}» حذف شود؟ (نام کاربری و رمزش هم پاک می‌شود)`)) return;
@@ -143,7 +145,7 @@ function renderSites() {
       }
       refresh();
     }, busy);
-    tr.append(td(cb, 'c'), td(site.name), td(el('span', 'pill type-' + site.type, typeLabel(site.type))), td(site.baseUrl, 'url'), td(credCell), td(lastCell), td(acts, 'acts'));
+    tr.append(td(cb, 'c'), td(site.name), td(el('span', 'pill cat type-' + site.type, typeLabel(site.type))), td(site.baseUrl, 'url'), td(credCell), td(lastCell), td(acts, 'acts'));
     body.append(tr);
   }
   $('#sitesEmpty').hidden = list.length > 0;
@@ -176,18 +178,33 @@ $('#runBtn').addEventListener('click', async () => {
   }
 });
 
-for (const b of document.querySelectorAll('#cats button')) {
-  b.addEventListener('click', () => {
-    cat = b.dataset.cat;
-    for (const x of document.querySelectorAll('#cats button')) x.classList.toggle('on', x === b);
-    if (st) renderSites();
-  });
+// category filter buttons (built from the categories of the settings)
+function renderCatFilter() {
+  const box = $('#cats');
+  box.textContent = '';
+  const mkBtn = (id, name, n) => {
+    const b = el('button', cat === id ? 'on' : '', name + ' ');
+    b.append(el('span', 'n', n));
+    b.addEventListener('click', () => {
+      cat = id;
+      renderSites();
+    });
+    box.append(b);
+  };
+  mkBtn('all', 'همه', st.sites.length);
+  for (const c of st.categories) mkBtn(c.id, c.name, countIn(c.id));
 }
 
 // add / edit site or app (pop-up)
 function openSite(site) {
   $('#siteTitle').textContent = site ? 'ویرایش' : 'افزودن سایت یا اپ';
-  $('#fType').value = site ? site.type : cat === 'app' ? 'app' : 'site';
+  $('#fType').textContent = '';
+  for (const c of st.categories) {
+    const o = el('option', '', c.name);
+    o.value = c.id;
+    $('#fType').append(o);
+  }
+  $('#fType').value = site ? site.type : cat !== 'all' ? cat : st.categories[0].id;
   $('#fName').value = site ? site.name : '';
   $('#fUrl').value = site ? site.baseUrl : '';
   $('#fId').value = site ? site.id : '';
@@ -209,7 +226,7 @@ $('#siteForm').addEventListener('submit', async (e) => {
   if (e.submitter && e.submitter.value === 'cancel') return;
   e.preventDefault();
   let id = $('#fId').value.trim() || slugFrom($('#fUrl').value);
-  if (!id) id = $('#fType').value + '-' + Date.now().toString(36);
+  if (!id) id = 'item-' + Date.now().toString(36);
   try {
     await api('/api/site', { id, type: $('#fType').value, name: $('#fName').value, baseUrl: $('#fUrl').value, edit: !!$('#siteDlg').dataset.edit });
     $('#siteDlg').close();
@@ -221,11 +238,19 @@ $('#siteForm').addEventListener('submit', async (e) => {
 });
 
 // credentials
-function openCred(site) {
-  $('#credTitle').textContent = 'نام کاربری و رمز ' + site.name;
+// who = { kind: 'site' | 'group', id, name, own, catName }; a site's own username/password beats the one of its category
+function openCred(who) {
+  const group = who.kind === 'group';
+  $('#credTitle').textContent = group ? `نام کاربری و رمز همهٔ «${who.name}»` : 'نام کاربری و رمز اختصاصی ' + who.name;
+  $('#credHint').textContent = group
+    ? 'همهٔ موردهای این دسته (که رمز اختصاصی ندارند) از این استفاده می‌کنند.'
+    : `اگر ثبت نکنی از رمز گروه «${who.catName}» استفاده می‌شود. این فقط برای همین یک مورد است.`;
+  $('#credReset').textContent = group ? 'حذف رمز گروه' : 'حذف رمز اختصاصی (استفاده از رمز گروه)';
+  $('#credReset').hidden = !who.own;
   $('#credUser').value = '';
   $('#credPass').value = '';
-  $('#credDlg').dataset.site = site.id;
+  $('#credDlg').dataset.kind = who.kind;
+  $('#credDlg').dataset.id = who.id;
   dlgErr('#credErr', '');
   $('#credDlg').showModal();
   $('#credUser').focus();
@@ -233,8 +258,11 @@ function openCred(site) {
 $('#credForm').addEventListener('submit', async (e) => {
   if (e.submitter && e.submitter.value === 'cancel') return;
   e.preventDefault();
+  const group = $('#credDlg').dataset.kind === 'group';
+  const id = $('#credDlg').dataset.id;
   try {
-    await api('/api/creds', { siteId: $('#credDlg').dataset.site, username: $('#credUser').value, password: $('#credPass').value });
+    if (e.submitter && e.submitter.value === 'reset') await api(group ? '/api/group-creds/delete' : '/api/creds/delete', group ? { catId: id } : { siteId: id });
+    else await api(group ? '/api/group-creds' : '/api/creds', group ? { catId: id, username: $('#credUser').value, password: $('#credPass').value } : { siteId: id, username: $('#credUser').value, password: $('#credPass').value });
     $('#credDlg').close();
     say('');
     $('#credPass').value = '';
@@ -474,9 +502,9 @@ async function loadShots() {
     g.append(d);
   }
 }
-for (const b of document.querySelectorAll('.tabs button')) {
+for (const b of document.querySelectorAll('#page-reports .tabs button')) {
   b.addEventListener('click', () => {
-    for (const x of document.querySelectorAll('.tabs button')) x.classList.toggle('on', x === b);
+    for (const x of document.querySelectorAll('#page-reports .tabs button')) x.classList.toggle('on', x === b);
     $('#tab-runs').hidden = b.dataset.tab !== 'runs';
     $('#tab-shots').hidden = b.dataset.tab !== 'shots';
     if (b.dataset.tab === 'shots') loadShots().catch((e) => say(e.message));
@@ -578,7 +606,7 @@ refresh().catch((e) => say(e.message));
 
 
 // ---------------------------------------------------------------- settings: where the data is kept
-async function renderSettings() {
+async function renderLocation() {
   const S = window.zargarSettings;
   $('#setBtns').hidden = !S;
   $('#setPath').textContent = st ? st.userDir : '';
@@ -612,3 +640,191 @@ async function renderSettings() {
   $('#setUse').addEventListener('click', () => act(() => S.use(), 'اطلاعات از این پوشه خوانده می‌شود:'));
   $('#setReset').addEventListener('click', () => act(() => S.reset(), 'برگشت به محل پیش‌فرض:'));
 })();
+
+
+// ---------------------------------------------------------------- settings: tabs
+let stab = 'cats';
+function showStab() {
+  for (const b of document.querySelectorAll('#setTabs button')) b.classList.toggle('on', b.dataset.stab === stab);
+  for (const id of ['cats', 'group', 'backup', 'loc']) $('#stab-' + id).hidden = id !== stab;
+}
+for (const b of document.querySelectorAll('#setTabs button')) {
+  b.addEventListener('click', () => {
+    stab = b.dataset.stab;
+    showStab();
+  });
+}
+function renderSettings() {
+  showStab();
+  renderCatsTable();
+  renderGroupTable();
+  renderLocation();
+}
+const say2 = (id, t, bad) => {
+  $(id).textContent = t || '';
+  $(id).classList.toggle('err', !!bad);
+};
+
+// ---------------------------------------------------------------- settings: categories
+function renderCatsTable() {
+  const body = $('#catsTable tbody');
+  body.textContent = '';
+  for (const c of st.categories) {
+    const tr = el('tr');
+    const acts = el('div');
+    const edit = el('button', 'small', 'ویرایش');
+    edit.addEventListener('click', () => openCat(c));
+    const del = el('button', 'small', 'حذف');
+    del.disabled = st.categories.length <= 1;
+    if (del.disabled) del.title = 'آخرین دسته را نمی‌شود حذف کرد';
+    del.addEventListener('click', () => deleteCat(c));
+    acts.append(edit, del);
+    tr.append(td(c.name), td(countIn(c.id)), td(acts, 'acts'));
+    body.append(tr);
+  }
+}
+function openCat(c) {
+  $('#catTitle').textContent = c ? 'ویرایش دسته' : 'افزودن دسته';
+  $('#catName').value = c ? c.name : '';
+  $('#catDlg').dataset.id = c ? c.id : '';
+  dlgErr('#catErr', '');
+  $('#catDlg').showModal();
+  $('#catName').focus();
+}
+$('#catAdd').addEventListener('click', () => openCat(null));
+$('#catForm').addEventListener('submit', async (e) => {
+  if (e.submitter && e.submitter.value === 'cancel') return;
+  e.preventDefault();
+  try {
+    await api('/api/category', { id: $('#catDlg').dataset.id || undefined, name: $('#catName').value });
+    $('#catDlg').close();
+    refresh();
+  } catch (err) {
+    dlgErr('#catErr', 'ثبت نشد: ' + (ERR[err.message] || err.message));
+  }
+});
+async function deleteCat(c) {
+  say2('#catsMsg', '');
+  if (isRunning()) return say2('#catsMsg', ERR.RUNNING, true);
+  const n = countIn(c.id);
+  if (!n) {
+    if (!confirm(`دستهٔ «${c.name}» حذف شود؟` + (st.unlocked && c.hasGroupCreds ? ' (رمز گروهش هم پاک می‌شود)' : ''))) return;
+    try {
+      await api('/api/category/delete', { id: c.id });
+    } catch (e) {
+      say2('#catsMsg', ERR[e.message] || e.message, true);
+    }
+    return refresh();
+  }
+  // it has entries: they must move to another category first
+  $('#catDelTitle').textContent = `حذف دستهٔ «${c.name}»`;
+  $('#catDelText').textContent = `${n} سایت/اپ در این دسته هست. بعد از حذف به دستهٔ زیر می‌روند و از رمز گروه آن دسته استفاده می‌کنند (مگر رمز اختصاصی داشته باشند).`;
+  $('#catMoveTo').textContent = '';
+  for (const o of st.categories.filter((x) => x.id !== c.id)) {
+    const opt = el('option', '', o.name);
+    opt.value = o.id;
+    $('#catMoveTo').append(opt);
+  }
+  $('#catDelDlg').dataset.id = c.id;
+  dlgErr('#catDelErr', '');
+  $('#catDelDlg').showModal();
+}
+$('#catDelForm').addEventListener('submit', async (e) => {
+  if (e.submitter && e.submitter.value === 'cancel') return;
+  e.preventDefault();
+  try {
+    await api('/api/category/delete', { id: $('#catDelDlg').dataset.id, moveTo: $('#catMoveTo').value });
+    $('#catDelDlg').close();
+    refresh();
+  } catch (err) {
+    dlgErr('#catDelErr', 'حذف نشد: ' + (ERR[err.message] || err.message));
+  }
+});
+
+// ---------------------------------------------------------------- settings: one username/password for a whole category
+function renderGroupTable() {
+  const body = $('#groupTable tbody');
+  body.textContent = '';
+  for (const c of st.categories) {
+    const items = st.sites.filter((x) => x.type === c.id);
+    const own = items.filter((x) => x.credSource === 'own').length;
+    const pill = el('span', 'pill' + (c.hasGroupCreds ? ' ok' : c.hasGroupCreds === false ? ' failed' : ''), c.hasGroupCreds === null ? 'قفل است' : c.hasGroupCreds ? 'ثبت شده' : 'ثبت نشده');
+    const acts = el('div');
+    const set = el('button', 'small', c.hasGroupCreds ? 'تغییر رمز گروه' : 'ثبت رمز گروه');
+    set.disabled = !st.unlocked;
+    set.addEventListener('click', () => openCred({ kind: 'group', id: c.id, name: c.name, own: !!c.hasGroupCreds }));
+    acts.append(set);
+    const tr = el('tr');
+    tr.append(td(c.name), td(pill), td(items.length), td(own), td(acts, 'acts'));
+    body.append(tr);
+  }
+}
+
+// ---------------------------------------------------------------- settings: export / import of the list
+$('#expCreds').addEventListener('change', () => ($('#expPassRow').hidden = !$('#expCreds').checked));
+$('#expBtn').addEventListener('click', async () => {
+  say2('#backupMsg', '');
+  const withCreds = $('#expCreds').checked;
+  try {
+    const data = await api('/api/export', { withCreds, password: $('#expPass').value });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
+    a.download = `zargar-sites-${new Date().toISOString().slice(0, 10)}.json`;
+    document.body.append(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+    say2('#backupMsg', `خروجی ساخته شد: ${data.sites.length} مورد و ${data.categories.length} دسته` + (withCreds ? ' (با رمزهای رمزنگاری‌شده)' : ' (بدون رمزها)'));
+  } catch (e) {
+    say2('#backupMsg', ERR[e.message] || e.message, true);
+  }
+});
+
+let impData = null;
+$('#impPick').addEventListener('click', () => $('#impFile').click());
+$('#impFile').addEventListener('change', async () => {
+  const f = $('#impFile').files[0];
+  impData = null;
+  $('#impOpts').hidden = true;
+  $('#impInfo').textContent = '';
+  say2('#backupMsg', '');
+  $('#impName').textContent = f ? f.name : '';
+  if (!f) return;
+  try {
+    const d = JSON.parse(await f.text());
+    if (!d || d.format !== 'zargar-updater-sites' || !Array.isArray(d.sites)) throw new Error('BAD_IMPORT');
+    impData = d;
+    const nc = Array.isArray(d.categories) ? d.categories.length : 2;
+    $('#impInfo').textContent = `در فایل: ${d.sites.length} مورد و ${nc} دسته` + (d.credentials ? ' · شامل نام‌کاربری و رمزهاست (رمزنگاری‌شده)' : ' · بدون رمز') + (d.exportedAt ? ' · ساخته‌شده: ' + when(d.exportedAt) : '');
+    $('#impPassRow').hidden = !d.credentials;
+    $('#impPass').value = '';
+    $('#impOpts').hidden = false;
+  } catch {
+    say2('#backupMsg', ERR.BAD_IMPORT, true);
+  }
+});
+$('#impGo').addEventListener('click', async () => {
+  say2('#backupMsg', '');
+  if (!impData) return;
+  if (isRunning()) return say2('#backupMsg', ERR.RUNNING, true);
+  const replace = $('#impMode').value === 'replace';
+  if (replace && !confirm('کل فهرست فعلی سایت‌ها و دسته‌ها با فایل جایگزین می‌شود. (پیش از آن یک پشتیبان در پوشهٔ data\\backups ذخیره می‌شود.) ادامه می‌دهی؟')) return;
+  try {
+    const r = await api('/api/import', { data: impData, mode: replace ? 'replace' : 'merge', password: $('#impPass').value });
+    const parts = [`${r.added} مورد وارد شد`];
+    if (r.catsAdded) parts.push(`${r.catsAdded} دستهٔ جدید`);
+    if (r.skipped) parts.push(`${r.skipped} مورد با شناسهٔ تکراری رد شد`);
+    if (r.invalid) parts.push(`${r.invalid} مورد نامعتبر رد شد`);
+    if (r.usedCreds) parts.push(`${r.credsSet} نام‌کاربری/رمز وارد شد`);
+    else if (r.hadCreds) parts.push('فایل رمز داشت ولی رمز فایل وارد نشد؛ رمزها وارد نشدند');
+    say2('#backupMsg', parts.join(' · '));
+    impData = null;
+    $('#impOpts').hidden = true;
+    $('#impInfo').textContent = '';
+    $('#impName').textContent = '';
+    $('#impFile').value = '';
+    refresh();
+  } catch (e) {
+    say2('#backupMsg', ERR[e.message] || e.message, true);
+  }
+});

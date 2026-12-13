@@ -38,5 +38,15 @@
       "Exception"
     ]
   },
+  "categories": [
+    {
+      "id": "site",
+      "name": "سایت"
+    },
+    {
+      "id": "app",
+      "name": "اپ"
+    }
+  ],
   "sites": []
 }
